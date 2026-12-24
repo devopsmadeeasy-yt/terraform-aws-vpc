@@ -1,29 +1,57 @@
+terraform {
+  required_version = ">= 1.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.28"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.aws_region
+}
+
+data "aws_availability_zones" "available" {
+  state = "available"
+
+  filter {
+    name   = "zone-type"
+    values = ["availability-zone"]
+  }
+}
+
+locals {
+  azs = slice(data.aws_availability_zones.available.names, 0, 3)
+
+  public_subnets = [
+    for k, v in local.azs : cidrsubnet(var.vpc_cidr, 8, k)
+  ]
+  private_subnets = [
+    for k, v in local.azs : cidrsubnet(var.vpc_cidr, 8, k + 3)
+  ]
+}
+
 module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
   version = "6.9.0"
 
-  name            = "dme-module-vpc"
-  cidr            = var.vpc_cidr
-  azs             = var.azs
+  name = "${var.environment}-vpc"
+  cidr = var.vpc_cidr
+
+  azs             = local.azs
   public_subnets  = local.public_subnets
   private_subnets = local.private_subnets
 
-  create_igw              = true
-  enable_dns_support      = true
-  enable_dns_hostnames    = true
-  map_public_ip_on_launch = false
+  enable_dns_hostnames = true
+  enable_dns_support   = true
 
-  enable_nat_gateway     = var.enable_nat_gateway
+  enable_nat_gateway     = true
   single_nat_gateway     = false
   one_nat_gateway_per_az = true
 
-  manage_default_route_table    = false
-  manage_default_security_group = false
-  manage_default_network_acl    = false
-
   tags = {
-    Project     = "devops-made-easy"
-    Environment = "lab"
-    Terraform   = "true"
+    Environment = var.environment
   }
 }

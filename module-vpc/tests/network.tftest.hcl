@@ -1,49 +1,36 @@
-mock_provider "aws" {}
-
-variables {
-  region     = "us-west-2"
-  account_id = "123456789012"
-  azs        = ["us-west-2a", "us-west-2b", "us-west-2c"]
+mock_provider "aws" {
+  mock_data "aws_availability_zones" {
+    defaults = {
+      names = ["us-west-2a", "us-west-2b", "us-west-2c", "us-west-2d"]
+    }
+  }
 }
 
-run "no_nat_by_default" {
+run "three_az_network" {
   command = plan
 
   assert {
-    condition     = tolist(local.public_subnets) == tolist(["10.42.1.0/24", "10.42.2.0/24", "10.42.3.0/24"])
-    error_message = "Public CIDRs must be unique and ordered."
+    condition     = tolist(local.azs) == tolist(["us-west-2a", "us-west-2b", "us-west-2c"])
+    error_message = "Select the first three available regional AZs."
   }
 
   assert {
-    condition     = tolist(local.private_subnets) == tolist(["10.42.11.0/24", "10.42.12.0/24", "10.42.13.0/24"])
-    error_message = "Private CIDRs must be unique and ordered."
+    condition     = tolist(local.public_subnets) == tolist(["10.0.0.0/24", "10.0.1.0/24", "10.0.2.0/24"])
+    error_message = "Public subnet CIDRs must be correct."
+  }
+
+  assert {
+    condition     = tolist(local.private_subnets) == tolist(["10.0.3.0/24", "10.0.4.0/24", "10.0.5.0/24"])
+    error_message = "Private subnet CIDRs must be correct."
   }
 
   assert {
     condition     = length(module.vpc.public_subnets) == 3 && length(module.vpc.private_subnets) == 3
-    error_message = "Create three public and three private subnets."
+    error_message = "Create six subnets."
   }
 
   assert {
-    condition     = length(module.vpc.natgw_ids) == 0
-    error_message = "The default must not provision NAT gateways."
-  }
-}
-
-run "one_nat_per_az" {
-  command = plan
-
-  variables {
-    enable_nat_gateway = true
-  }
-
-  assert {
-    condition     = length(module.vpc.natgw_ids) == 3
-    error_message = "Opt-in must plan one NAT gateway per AZ."
-  }
-
-  assert {
-    condition     = length(module.vpc.private_route_table_ids) == 3
-    error_message = "Use an AZ-local private route table for each tier."
+    condition     = length(module.vpc.natgw_ids) == 3 && length(module.vpc.private_route_table_ids) == 3
+    error_message = "Plan a zonal NAT and private route table per AZ."
   }
 }
