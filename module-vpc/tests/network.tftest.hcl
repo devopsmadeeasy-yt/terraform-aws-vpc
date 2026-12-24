@@ -10,6 +10,11 @@ run "three_az_network" {
   command = plan
 
   assert {
+    condition     = var.environment == "dev"
+    error_message = "The tutorial environment must default to dev."
+  }
+
+  assert {
     condition     = tolist(local.azs) == tolist(["us-west-2a", "us-west-2b", "us-west-2c"])
     error_message = "Select the first three available regional AZs."
   }

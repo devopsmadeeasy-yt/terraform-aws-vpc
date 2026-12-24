@@ -5,7 +5,7 @@ One VPC across three regional AZs, three public and three private subnets, and o
 **Billable resources:** three NAT gateways and three public IPv4 addresses by default. Review the cost section before applying. Do not deploy in a shared or production account for a lab. No live AWS deployment was performed for this walkthrough.
 
 ## Files
-- `variables.tf`: region, VPC CIDR and environment.
+- `variables.tf`: region, VPC CIDR and environment; defaults to `dev`, creating `dev-vpc` with `Environment = dev` (use `test` if preferred).
 - `main.tf`: provider, regional AZ discovery, dynamically generated subnet CIDRs, public registry module and NAT settings.
 - `outputs.tf`: VPC, AZs, subnet IDs/CIDRs and NAT Elastic IPs.
 
@@ -30,7 +30,7 @@ aws sts get-caller-identity
 terraform init
 terraform fmt -check
 terraform validate
-terraform plan -var="environment=lab" -out=vpc.tfplan
+terraform plan -var="environment=dev" -out=vpc.tfplan
 # Review all changes, including cost. Apply only if you accept charges:
 terraform apply vpc.tfplan
 terraform output
@@ -39,6 +39,6 @@ terraform output
 Expected outputs are the three AZs, three public and private subnet IDs/CIDRs, and three NAT IPs if enabled. Never commit state, credentials or saved plans. CI uses a mocked AWS provider for plan checks, not a live AWS apply.
 
 ## Verify and clean up
-Inspect outputs, confirm routes in AWS, then run a second plan with the same variables. If retiring the disposable lab, verify the account, state and dependencies, then review `terraform plan -destroy -var="environment=lab"` and use `terraform destroy -var="environment=lab"` only for that isolated stack. Verify NAT gateways and EIPs are removed. The `environment` tag does not control account selection.
+Inspect outputs, confirm routes in AWS, then run a second plan with the same variables. If retiring the disposable lab, verify the account, state and dependencies, then review `terraform plan -destroy -var="environment=dev"` and use `terraform destroy -var="environment=dev"` only for that isolated stack. Verify NAT gateways and EIPs are removed. The `environment` tag does not control account selection.
 
 References: [AWS NAT gateway basics](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html), [AWS VPC pricing](https://aws.amazon.com/vpc/pricing/), [cidrsubnet](https://developer.hashicorp.com/terraform/language/functions/cidrsubnet). Follow [@DevOpsMadeEz](https://x.com/DevOpsMadeEz).

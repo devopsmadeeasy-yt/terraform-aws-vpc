@@ -13,5 +13,5 @@ variable "vpc_cidr" {
 variable "environment" {
   description = "Environment tag for resources"
   type        = string
-  default     = "production"
+  default     = "dev"
 }
