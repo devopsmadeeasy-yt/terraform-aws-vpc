@@ -1,5 +1,9 @@
 # DevOps Made Easy | Terraform on AWS - EP05: VPC & Networking
 
+**Current video companion:** [module-vpc/](module-vpc/) — three AZs, three public and three private subnets using the public Terraform module and `cidrsubnet`. Follow the README in that directory. It provisions paid NAT resources by default; review pricing before applying.
+
+The original two-AZ explicit-resource example below is retained as a separate legacy root; do not reuse its state for the module example.
+
 **Real DevOps. Real Solutions. Real Fast.**
 
 Build a reusable IPv4-only AWS network foundation spanning two regional Availability Zones: two public and two **isolated private** subnets, explicit route table associations, and an internet gateway. No NAT gateway, instances, Elastic IPs, or workloads are provisioned.
