@@ -2,16 +2,16 @@
 
 **Real DevOps. Real Solutions. Real Fast.**
 
-Build a reusable IPv4-only AWS network foundation spanning two regional Availability Zones: two public and two **isolated private** subnets, explicit route table associations, and an internet gateway. No NAT gateway, instances, Elastic IPs, or workloads are provisioned.
+Build a reusable IPv4-only AWS network foundation spanning three regional Availability Zones: three public and three **isolated private** subnets, explicit route table associations, and an internet gateway. No NAT gateway, instances, Elastic IPs, or workloads are provisioned.
 
 [EP00 - Tool Setup](https://github.com/devopsmadeeasy-yt/terraform-aws-setup) · [EP01 - Authentication](https://github.com/devopsmadeeasy-yt/terraform-aws-auth) · [EP02 - S3 Remote State](https://github.com/devopsmadeeasy-yt/terraform-aws-state) · [Follow us on X](https://x.com/DevOpsMadeEz)
 
 ## Network design
 
-| Tier | AZ A | AZ B |
-|---|---|---|
-| Public | 10.42.1.0/24 | 10.42.2.0/24 |
-| Isolated private | 10.42.11.0/24 | 10.42.12.0/24 |
+| Tier | AZ A | AZ B | AZ C |
+|---|---|---|---|
+| Public | 10.42.1.0/24 | 10.42.2.0/24 | 10.42.3.0/24 |
+| Isolated private | 10.42.11.0/24 | 10.42.12.0/24 | 10.42.13.0/24 |
 
 VPC: `10.42.0.0/16`. The public table directs IPv4 default traffic (`0.0.0.0/0`) to the internet gateway; the isolated private table retains only the AWS-created VPC-local route. All subnets explicitly disable automatic public IPv4 assignment. A public subnet is defined by its route, not by whether it assigns public IPs.
 
@@ -67,10 +67,10 @@ aws ec2 describe-availability-zones \
   --query 'AvailabilityZones[].ZoneName' \
   --output table
 
-export TF_VAR_azs='["us-west-2a","us-west-2b"]'
+export TF_VAR_azs='["us-west-2a","us-west-2b","us-west-2c"]'
 ```
 
-Choose exactly two distinct, available regional AZ names returned by your account. Change the example values to match. The ordered pair determines each subnet's AZ; **pin these values for the lifetime of the stack**. Changing a subnet's AZ can require replacement. Persist the verified inputs in your approved private deployment configuration or CI variables for subsequent runs rather than depending on ephemeral shell variables. Do not commit credentials or Terraform state.
+Choose exactly three distinct, available regional AZ names returned by your account. Change the example values to match. The ordered list determines each subnet's AZ; **pin these values for the lifetime of the stack**. Changing a subnet's AZ can require replacement. Persist the verified inputs in your approved private deployment configuration or CI variables for subsequent runs rather than depending on ephemeral shell variables. Do not commit credentials or Terraform state.
 
 The provider checks `allowed_account_ids` against the expected account; the backend is checked separately with `--expected-bucket-owner`. Confirm the account ID before exporting the input; do not treat an ID derived from the current credentials as verification by itself.
 
@@ -78,13 +78,19 @@ The provider checks `allowed_account_ids` against the expected account; the back
 
 - [versions.tf](versions.tf): Terraform version, AWS provider 6.x constraint, encrypted S3 backend with native locking.
 - [providers.tf](providers.tf): AWS region, account guard and shared project tag.
-- [variables.tf](variables.tf): typed region/account/AZ inputs, including validation for two distinct AZs.
+- [variables.tf](variables.tf): typed region/account/AZ inputs, including validation for three distinct AZs.
 - [vpc.tf](vpc.tf): VPC, DNS support and internet gateway.
-- [subnets.tf](subnets.tf): four nonoverlapping CIDRs and AZ assignments.
-- [routing.tf](routing.tf): two route tables, public default route, explicit association of all four subnets.
+- [subnets.tf](subnets.tf): six nonoverlapping CIDRs and AZ assignments.
+- [routing.tf](routing.tf): two route tables, public default route, explicit association of all six subnets.
 - [outputs.tf](outputs.tf): VPC, public/private subnet and route table IDs for later tutorials.
 
-The resource definitions are intentionally explicit so you can follow every dependency. Reusable modules and iteration belong in the separate Terraform Fundamentals series.
+The resource definitions are intentionally explicit so you can follow every dependency. Reusable modules and iteration are covered in the separate [Terraform Fundamentals — Public & Private Modules](https://github.com/devopsmadeeasy-yt/terraform-fundamentals-modules) tutorial.
+
+### Public VPC modules vs. explicit resources
+
+A reviewed public VPC module can reduce repetitive HCL and provide well-tested patterns. Pin a reviewed release, review source and transitive dependencies, check defaults (particularly NAT gateways, endpoints and subnet sizes), and inspect the plan. A private wrapper can enforce organizational naming, tags and approved network patterns. Explicit resources make the network relationships and cost-producing components easy to inspect in this lab. Avoid blind module upgrades; inspect replacement plans and state addresses before changing an existing stack.
+
+If you already deployed the earlier two-AZ draft, keep the first two AZs in their original order and append a verified third AZ. The resource addresses for A and B are unchanged; review the plan before applying. Do not change existing AZ assignments or apply if unrelated changes appear.
 
 ## 3. Initialize and deploy
 
@@ -98,13 +104,13 @@ terraform workspace show
 terraform plan
 ```
 
-Confirm workspace `default`. On an unused state the plan should contain **12 to add, 0 to change, 0 to destroy**: one VPC, four subnets, one internet gateway, two route tables, and four associations. AWS also creates default VPC components such as the main route table, default security group and network ACL automatically; they are not separate managed resources in this plan.
+Confirm workspace `default`. On an unused state the plan should contain **16 to add, 0 to change, 0 to destroy**: one VPC, six subnets, one internet gateway, two route tables, and six associations. AWS also creates default VPC components such as the main route table, default security group and network ACL automatically; they are not separate managed resources in this plan.
 
 ```bash
 terraform apply
 
 # Expected on a fresh lab:
-# Apply complete! Resources: 12 added,
+# Apply complete! Resources: 16 added,
 # 0 changed, 0 destroyed.
 
 terraform output
@@ -124,7 +130,7 @@ aws ec2 describe-subnets \
   --output table
 ```
 
-Verify four subnets, two distinct AZs, the four CIDRs above and disabled automatic public IPv4 assignment.
+Verify six subnets, three distinct AZs, the six CIDRs above and disabled automatic public IPv4 assignment.
 
 ```bash
 FIELDS='{ID:RouteTableId,Routes:Routes}'
