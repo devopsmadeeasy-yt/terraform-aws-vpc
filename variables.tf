@@ -14,11 +14,11 @@ variable "account_id" {
 }
 
 variable "azs" {
-  description = "Two distinct regional Availability Zone names, pinned for this VPC."
+  description = "Three distinct regional Availability Zone names, pinned for this VPC."
   type        = list(string)
 
   validation {
-    condition     = length(var.azs) == 2 && length(distinct(var.azs)) == 2
-    error_message = "Supply exactly two distinct Availability Zone names."
+    condition     = length(var.azs) == 3 && length(distinct(var.azs)) == 3
+    error_message = "Supply exactly three distinct Availability Zone names."
   }
 }
